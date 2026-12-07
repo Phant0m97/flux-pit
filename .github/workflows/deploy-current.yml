@@ -1,0 +1,65 @@
+name: Deploy current Flux Pit
+
+on:
+  push:
+    branches: [gh-pages]
+    paths:
+      - ".github/workflows/deploy-current.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Pages branch
+        uses: actions/checkout@v4
+        with:
+          path: site
+      - name: Check out current game source
+        uses: actions/checkout@v4
+        with:
+          repository: Phant0m97/FluxPit
+          ref: main
+          path: source
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Build game
+        working-directory: source
+        run: |
+          npm ci
+          npm run build
+      - name: Render page HTML
+        working-directory: source
+        run: |
+          (npm run preview -- --host 127.0.0.1 > /tmp/flux-pit-preview.log 2>&1 &)
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:8080/flux-pit/ -o /tmp/flux-pit-index.html; then
+              break
+            fi
+            sleep 2
+          done
+          test -s /tmp/flux-pit-index.html
+          cp /tmp/flux-pit-index.html ../site/index.html
+          cp /tmp/flux-pit-index.html ../site/404.html
+      - name: Publish built assets
+        run: |
+          rm -rf site/assets
+          mkdir -p site/assets
+          cp -a source/.vercel/output/static/assets/. site/assets/
+          cp -a source/public/. site/
+      - name: Commit published site
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Deploy current Flux Pit source"
+          git push origin gh-pages
