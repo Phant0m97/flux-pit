@@ -3,8 +3,6 @@ name: Deploy current Flux Pit
 on:
   push:
     branches: [gh-pages]
-    paths:
-      - ".github/workflows/deploy-current.yml"
   workflow_dispatch:
 
 permissions:
