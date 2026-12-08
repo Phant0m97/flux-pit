@@ -36,9 +36,9 @@ jobs:
       - name: Render page HTML
         working-directory: source
         run: |
-          (npm run preview -- --host 127.0.0.1 > /tmp/flux-pit-preview.log 2>&1 &)
+          (npm run preview -- --host 127.0.0.1 --port 8081 > /tmp/flux-pit-preview.log 2>&1 &)
           for attempt in $(seq 1 40); do
-            if curl --fail --silent http://127.0.0.1:4173/flux-pit/ -o /tmp/flux-pit-index.html; then
+            if curl --fail --silent http://127.0.0.1:8081/flux-pit/ -o /tmp/flux-pit-index.html; then
               break
             fi
             sleep 2
